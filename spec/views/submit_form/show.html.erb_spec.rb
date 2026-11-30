@@ -44,14 +44,29 @@ describe 'submit_form/show' do
     end
   end
 
-  it 'renders a hidden failed state with a retry button for every page' do
-    pages = Capybara.string(rendered).all('page-container')
+  # The failed state is inert markup until retries run out, so a page that is
+  # still loading never carries "could not be loaded" in its live content (it
+  # showed before the stylesheet applied and to anything reading the page).
+  it 'keeps the failed state with a retry button in an inert template for every page' do
+    document = Nokogiri::HTML5(rendered)
+    pages = document.css('page-container')
 
-    expect(pages).to all(
-      have_css("[data-target='page-container.error'][role='alert'].hidden",
-               visible: :all, text: 'This page could not be loaded.')
-      .and(have_css("button[type='button'][data-target='page-container.retryButton']",
-                    visible: :all, text: 'Try again'))
-    )
+    expect(pages).not_to be_empty
+
+    pages.each do |page|
+      template = page.at_css("template[data-target='page-container.errorTemplate']")
+
+      expect(template).to be_present
+
+      error = template.children.find(&:element?)
+
+      expect(error['role']).to eq('alert')
+      expect(error.text).to include('This page could not be loaded.')
+      expect(error.at_css("button[type='button']").text).to include('Try again')
+    end
+
+    page_text = pages.map { |page| page.xpath('.//text()[not(ancestor::template)]').map(&:text).join }.join
+
+    expect(page_text).not_to include('could not be loaded')
   end
 end
