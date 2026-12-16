@@ -561,6 +561,7 @@
             :with-fields-search="withFieldsSearch"
             :default-fields="[...defaultRequiredFields, ...defaultFields]"
             :with-custom-fields-tab="withCustomFieldsTab"
+            :with-autofill-note="withAutofillNote"
             :template="template"
             :default-required-fields="defaultRequiredFields"
             :detect-custom-fields-index="detectCustomFieldsIndex"
@@ -913,6 +914,11 @@ export default {
       default: () => []
     },
     withCustomFieldsTab: {
+      type: Boolean,
+      required: false,
+      default: false
+    },
+    withAutofillNote: {
       type: Boolean,
       required: false,
       default: false

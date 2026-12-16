@@ -53,6 +53,7 @@
       :with-signature-id="withSignatureId"
       :with-prefillable="withPrefillable"
       :default-field="defaultFieldsIndex[field.name]"
+      :autofilled="withAutofillNote && !!defaultFieldsIndex[field.name]"
       :draggable="editable"
       :with-custom-fields="withCustomFields"
       class="mb-1.5"
@@ -87,6 +88,21 @@
       v-if="!withCustomFieldsTab"
       class="mb-1.5"
     >
+    <div
+      v-if="withAutofillNote"
+      class="mb-2 autofill-fields-note"
+    >
+      <div class="flex items-center space-x-1 text-sm font-semibold">
+        <IconWand
+          :width="16"
+          :stroke-width="1.6"
+        />
+        <span>{{ t('autofilled_fields') }}</span>
+      </div>
+      <p class="text-xs text-base-content/60 mt-0.5">
+        {{ t('autofilled_fields_description') }}
+      </p>
+    </div>
     <template v-if="isShowFieldSearch">
       <input
         v-model="defaultFieldsSearch"
@@ -146,6 +162,16 @@
               class="text-red-400 text-3xl pr-1.5 tooltip tooltip-left h-8"
             >
               *
+            </span>
+            <span
+              v-else-if="withAutofillNote"
+              :title="t('filled_in_automatically')"
+              class="pr-1.5 flex text-base-content/60"
+            >
+              <IconWand
+                :width="18"
+                :stroke-width="1.6"
+              />
             </span>
           </div>
         </div>
@@ -403,7 +429,7 @@ import CustomField from './custom_field'
 import FieldType from './field_type'
 import FieldSubmitter from './field_submitter'
 import { defineAsyncComponent } from 'vue'
-import { IconLock, IconCirclePlus, IconInnerShadowTop, IconSparkles, IconBracketsContain } from '@tabler/icons-vue'
+import { IconLock, IconCirclePlus, IconInnerShadowTop, IconSparkles, IconBracketsContain, IconWand } from '@tabler/icons-vue'
 import IconDrag from './icon_drag'
 import { v4 } from 'uuid'
 
@@ -415,6 +441,7 @@ export default {
     FieldType,
     IconCirclePlus,
     IconSparkles,
+    IconWand,
     IconInnerShadowTop,
     FieldSubmitter,
     IconDrag,
@@ -439,6 +466,11 @@ export default {
       default: false
     },
     withCustomFieldsTab: {
+      type: Boolean,
+      required: false,
+      default: false
+    },
+    withAutofillNote: {
       type: Boolean,
       required: false,
       default: false

@@ -32,6 +32,16 @@
             @focus="[onNameFocus(), scrollToFirstArea()]"
             @blur="onNameBlur"
           />
+          <span
+            v-if="autofilled"
+            :data-tip="t('filled_in_automatically')"
+            class="tooltip tooltip-top relative z-10 flex text-base-content/60"
+          >
+            <IconWand
+              :width="16"
+              :stroke-width="1.6"
+            />
+          </span>
         </div>
         <div
           v-if="isNameFocus"
@@ -324,7 +334,7 @@ import FormulaModal from './formula_modal'
 import FontModal from './font_modal'
 import ConditionsModal from './conditions_modal'
 import DescriptionModal from './description_modal'
-import { IconRouteAltLeft, IconMathFunction, IconNewSection, IconTrashX, IconSettings, IconChevronDown } from '@tabler/icons-vue'
+import { IconRouteAltLeft, IconMathFunction, IconNewSection, IconTrashX, IconSettings, IconChevronDown, IconWand } from '@tabler/icons-vue'
 import { v4 } from 'uuid'
 
 export default {
@@ -336,6 +346,7 @@ export default {
     PaymentSettings,
     IconChevronDown,
     IconNewSection,
+    IconWand,
     FormulaModal,
     FontModal,
     DescriptionModal,
@@ -375,6 +386,11 @@ export default {
       type: Object,
       required: false,
       default: null
+    },
+    autofilled: {
+      type: Boolean,
+      required: false,
+      default: false
     },
     editable: {
       type: Boolean,

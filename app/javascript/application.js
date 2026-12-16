@@ -167,10 +167,13 @@ safeRegisterElement('template-builder', class extends HTMLElement {
     this.appElem.classList.add('md:h-screen')
 
     const template = reactive(JSON.parse(this.dataset.template))
+    const autofillFields = JSON.parse(this.dataset.autofillFields || '[]')
 
     this.app = createApp(TemplateBuilder, {
       template,
       customFields: reactive(JSON.parse(this.dataset.customFields || '[]')),
+      defaultFields: autofillFields,
+      withAutofillNote: autofillFields.length > 0,
       dateFormats: JSON.parse(this.dataset.dateFormats || '[]'),
       dynamicDocuments: reactive(JSON.parse(this.dataset.dynamicDocuments || '[]')),
       backgroundColor: '#faf7f5',

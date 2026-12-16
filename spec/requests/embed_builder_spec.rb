@@ -44,6 +44,41 @@ describe 'Embed builder' do
       expect(response.location).not_to include("/templates/#{other.id}")
     end
 
+    it 'carries the auto-filled fields the token offers into the embed session' do
+      template = create(:template, account:, author: user)
+
+      get embed_builder_path, params: {
+        token: token(template_id: template.id,
+                     autofill_fields: [{ name: 'Full Name', type: 'text' }, { name: 'Date Signed' }])
+      }
+
+      expect(session[EmbedScoped::SESSION_KEY]['autofill_fields']).to eq(
+        [{ 'name' => 'Full Name', 'type' => 'text' }, { 'name' => 'Date Signed', 'type' => 'text' }]
+      )
+    end
+
+    it 'keeps only a name and a known field type from each auto-filled field' do
+      template = create(:template, account:, author: user)
+
+      get embed_builder_path, params: {
+        token: token(template_id: template.id,
+                     autofill_fields: [{ name: 'Email', type: 'date', readonly: true, title: 'Shown to the signer' },
+                                       { name: 'Odd', type: 'script' }, { name: '' }, 'Full Name', { type: 'text' }])
+      }
+
+      expect(session[EmbedScoped::SESSION_KEY]['autofill_fields']).to eq(
+        [{ 'name' => 'Email', 'type' => 'date' }, { 'name' => 'Odd', 'type' => 'text' }]
+      )
+    end
+
+    it 'offers no auto-filled fields when the token names none' do
+      template = create(:template, account:, author: user)
+
+      get embed_builder_path, params: { token: token(template_id: template.id) }
+
+      expect(session[EmbedScoped::SESSION_KEY]).not_to have_key('autofill_fields')
+    end
+
     it 'rejects a token signed with the wrong key' do
       bad = JWT.encode({ user_email: user.email, exp: 5.minutes.from_now.to_i }, 'not-the-key', 'HS256')
 
