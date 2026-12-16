@@ -57,17 +57,21 @@ describe 'Embed builder' do
       )
     end
 
-    it 'keeps only a name and a known field type from each auto-filled field' do
+    it 'keeps only a name, a known field type and a read-only flag from each auto-filled field' do
       template = create(:template, account:, author: user)
 
       get embed_builder_path, params: {
         token: token(template_id: template.id,
-                     autofill_fields: [{ name: 'Email', type: 'date', readonly: true, title: 'Shown to the signer' },
-                                       { name: 'Odd', type: 'script' }, { name: '' }, 'Full Name', { type: 'text' }])
+                     autofill_fields: [{ name: 'Email', type: 'date', title: 'Shown to the signer' },
+                                       { name: 'Logo', type: 'image', readonly: true },
+                                       { name: 'Odd', type: 'script', readonly: 'yes' },
+                                       { name: '' }, 'Full Name', { type: 'text' }])
       }
 
       expect(session[EmbedScoped::SESSION_KEY]['autofill_fields']).to eq(
-        [{ 'name' => 'Email', 'type' => 'date' }, { 'name' => 'Odd', 'type' => 'text' }]
+        [{ 'name' => 'Email', 'type' => 'date' },
+         { 'name' => 'Logo', 'type' => 'image', 'readonly' => true },
+         { 'name' => 'Odd', 'type' => 'text' }]
       )
     end
 

@@ -20,9 +20,11 @@ require 'jwt'
 # An optional `autofill_fields` claim lists fields the embedder fills in by
 # itself when it sends the template for signing, keyed on the field name. The
 # builder offers them as ready-made fields to drag onto the document, under a
-# note that they arrive already filled in. Only a name and a type are kept:
-# everything else on a listed field would be copied onto the template field a
-# person drops, and a title or a description is shown to the signer.
+# note that they arrive already filled in. Only a name, a type and a read-only
+# flag are kept: everything else on a listed field would be copied onto the
+# template field a person drops, and a title or a description is shown to the
+# signer. A field listed read-only is placed locked, and stays locked (the
+# builder will not untick read-only on a default field that sets it).
 class EmbedBuilderController < ApplicationController
   skip_before_action :authenticate_user!
   skip_authorization_check
@@ -32,8 +34,9 @@ class EmbedBuilderController < ApplicationController
   MAX_TOKEN_TTL = 10.minutes
 
   # Field types an autofilled field may take: the ones that hold a value the
-  # sender supplies. Anything else is offered as a text field.
-  AUTOFILL_FIELD_TYPES = TemplatesPrefillableFieldsController::PREFILLABLE_FIELD_TYPES
+  # sender supplies, and an image the sender sends as the picture itself.
+  # Anything else is offered as a text field.
+  AUTOFILL_FIELD_TYPES = [*TemplatesPrefillableFieldsController::PREFILLABLE_FIELD_TYPES, 'image'].freeze
 
   def show
     payload = verified_payload(params[:token].to_s)
@@ -111,7 +114,7 @@ class EmbedBuilderController < ApplicationController
 
       type = field['type'].to_s.in?(AUTOFILL_FIELD_TYPES) ? field['type'] : 'text'
 
-      { 'name' => name, 'type' => type }
+      { 'name' => name, 'type' => type, 'readonly' => (true if field['readonly'] == true) }.compact
     end
   end
 
