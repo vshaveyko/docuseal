@@ -44,6 +44,8 @@ module EmbedScoped
 
   included do
     before_action :enforce_embed_scope!
+
+    helper_method :embed_scope_autofill_fields
   end
 
   private
@@ -54,6 +56,13 @@ module EmbedScoped
   # only the session carries that name across the create.
   def embed_scope_external_id
     session[SESSION_KEY].presence&.dig('external_id').presence
+  end
+
+  # The fields the embedder fills in itself at signing (see
+  # EmbedBuilderController), offered in the builder as ready-made fields. Empty
+  # outside an embed session.
+  def embed_scope_autofill_fields
+    Array.wrap(session[SESSION_KEY].presence&.dig('autofill_fields'))
   end
 
   # Pin the scope to a template this embed session just created, so the editor

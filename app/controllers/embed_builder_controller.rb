@@ -16,6 +16,15 @@ require 'jwt'
 # `/new` (download + create from `document_urls`) for a fresh one. The JWT is
 # the only credential the embedder handles: no cross-origin cookies, no shared
 # admin grant.
+#
+# An optional `autofill_fields` claim lists fields the embedder fills in by
+# itself when it sends the template for signing, keyed on the field name. The
+# builder offers them as ready-made fields to drag onto the document, under a
+# note that they arrive already filled in. Only a name, a type and a read-only
+# flag are kept: everything else on a listed field would be copied onto the
+# template field a person drops, and a title or a description is shown to the
+# signer. A field listed read-only is placed locked, and stays locked (the
+# builder will not untick read-only on a default field that sets it).
 class EmbedBuilderController < ApplicationController
   skip_before_action :authenticate_user!
   skip_authorization_check
@@ -23,6 +32,11 @@ class EmbedBuilderController < ApplicationController
   # Refuse tokens whose lifetime exceeds this even if `exp` allows more — an
   # embed bootstrap is near-instant, so a long-lived token is pure replay risk.
   MAX_TOKEN_TTL = 10.minutes
+
+  # Field types an autofilled field may take: the ones that hold a value the
+  # sender supplies, and an image the sender sends as the picture itself.
+  # Anything else is offered as a text field.
+  AUTOFILL_FIELD_TYPES = [*TemplatesPrefillableFieldsController::PREFILLABLE_FIELD_TYPES, 'image'].freeze
 
   def show
     payload = verified_payload(params[:token].to_s)
@@ -38,6 +52,7 @@ class EmbedBuilderController < ApplicationController
     session[EmbedScoped::SESSION_KEY] = {
       'external_id' => payload['external_id'].presence,
       'template_id' => template_id,
+      'autofill_fields' => autofill_fields(payload).presence,
       'exp' => (Time.current + EmbedScoped::SESSION_TTL).to_i
     }.compact
 
@@ -88,6 +103,19 @@ class EmbedBuilderController < ApplicationController
     return if id.blank?
 
     user.account.templates.where(id:).pick(:id)
+  end
+
+  def autofill_fields(payload)
+    Array.wrap(payload['autofill_fields']).filter_map do |field|
+      next unless field.is_a?(Hash)
+
+      name = field['name']
+      next unless name.is_a?(String) && name.present?
+
+      type = field['type'].to_s.in?(AUTOFILL_FIELD_TYPES) ? field['type'] : 'text'
+
+      { 'name' => name, 'type' => type, 'readonly' => (true if field['readonly'] == true) }.compact
+    end
   end
 
   def builder_target(template_id, payload)
